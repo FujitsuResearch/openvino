@@ -172,6 +172,11 @@ std::vector<std::vector<device_candidate_info>> group_device_candidates(const st
     return groups;
 }
 
+bool is_same_physical_device(const device_identity& lhs, const device_identity& rhs) {
+    return lhs.uuid && rhs.uuid && lhs.uuid->uuid == rhs.uuid->uuid && lhs.pci_address && rhs.pci_address &&
+           *lhs.pci_address == *rhs.pci_address;
+}
+
 std::vector<device_candidate_info> enumerate_platform_candidates(size_t platform_idx,
                                                                  size_t device_count,
                                                                  const std::function<bool(size_t)>& is_candidate,

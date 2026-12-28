@@ -420,4 +420,21 @@ TEST(sycl_devices_test, enumerate_platform_candidates_skips_device_failing_confi
     EXPECT_EQ(candidates[0].identity.pci_address, std::optional<pci_bus_info>{pci_card0});
 }
 
+// A device of a discarded backend (e.g. an OpenCL-backed user context) is recognized as the retained device of
+// the preferred backend only when both the UUID and the PCI address agree
+TEST(sycl_devices_test, is_same_physical_device) {
+    using cldnn::sycl::is_same_physical_device;
+
+    EXPECT_TRUE(is_same_physical_device({uuid_a, pci_card0}, {uuid_a, pci_card0}));
+    // Cards of one model may share a UUID
+    EXPECT_FALSE(is_same_physical_device({uuid_a, pci_card0}, {uuid_a, pci_card1}));
+    // A card and its tiles share a PCI address
+    EXPECT_FALSE(is_same_physical_device({uuid_a, pci_card0}, {uuid_a_tile0, pci_card0}));
+    EXPECT_FALSE(is_same_physical_device({uuid_a, pci_card0}, {uuid_b, pci_card0}));
+    // An unknown part matches nothing
+    EXPECT_FALSE(is_same_physical_device({std::nullopt, pci_card0}, {uuid_a, pci_card0}));
+    EXPECT_FALSE(is_same_physical_device({uuid_a, std::nullopt}, {uuid_a, pci_card0}));
+    EXPECT_FALSE(is_same_physical_device({std::nullopt, std::nullopt}, {std::nullopt, std::nullopt}));
+}
+
 #endif  // OV_GPU_WITH_SYCL_RT

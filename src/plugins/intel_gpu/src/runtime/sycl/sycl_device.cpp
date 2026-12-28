@@ -12,6 +12,7 @@
 #endif  // ENABLE_ONEDNN_FOR_GPU
 
 #include "sycl_device.hpp"
+#include "sycl_device_detector.hpp"
 #include "sycl_common.hpp"
 #include "driver_dev_id.hpp"
 #include "intel_gpu/runtime/debug_configuration.hpp"
@@ -369,7 +370,19 @@ bool sycl_device::is_same(const device::ptr other) {
     if (!casted)
         return false;
 
-    return _device == casted->get_device() && _platform == casted->get_platform();
+    if (_device == casted->get_device() && _platform == casted->get_platform())
+        return true;
+
+    // The same physical GPU may be exposed through several backends, and deduplication keeps only the preferred
+    // one. A user context created on a discarded backend (e.g. OpenCL when Level Zero is kept) must still match
+    // the retained device, so that its GPU id can be resolved without replacing the user's context.
+    try {
+        const device_identity lhs{get_device_uuid(_device), get_pci_bus_info(_device)};
+        const device_identity rhs{get_device_uuid(casted->get_device()), get_pci_bus_info(casted->get_device())};
+        return is_same_physical_device(lhs, rhs);
+    } catch (const std::exception&) {
+        return false;
+    }
 }
 
 void sycl_device::set_mem_caps(const memory_capabilities& memory_capabilities) {
