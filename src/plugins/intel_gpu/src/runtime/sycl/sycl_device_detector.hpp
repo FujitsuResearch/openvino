@@ -50,6 +50,12 @@ std::vector<device_candidate_info> enumerate_platform_candidates(size_t platform
 // twice on one platform matches nothing. The candidates must be ordered by id; the first of a group is preferred.
 std::vector<std::vector<device_candidate_info>> group_device_candidates(const std::vector<device_candidate_info>& candidates);
 
+// Whether two identities describe the same physical device. Both the UUID and the PCI address must be known and
+// agree, as in group_device_candidates: cards of one model may share a UUID, and a card and its tiles share a PCI
+// address. This lets a device exposed through a discarded backend (e.g. an OpenCL-backed user context) still be
+// recognized as the retained device of the preferred backend.
+bool is_same_physical_device(const device_identity& lhs, const device_identity& rhs);
+
 // Creates a device per group from the first of its candidates that can be created.
 std::vector<device::ptr> create_device_per_group(const std::vector<std::vector<device_candidate_info>>& groups,
                                                  const std::function<device::ptr(const device_candidate_info&)>& create_device);
